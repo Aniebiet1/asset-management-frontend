@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "cn";
-import { Building2, FolderTree, Loader2, Lock, Monitor, Palette, QrCode, ToggleRight } from "lucide-react";
+import { Building2, FolderTree, Loader2, Lock, Monitor, Palette, QrCode, ShieldCheck, ToggleRight } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,13 @@ import { OrgProfileForm } from "@/features/settings/components/OrgProfileForm";
 import { BrandingForm } from "@/features/settings/components/BrandingForm";
 import { AppearanceForm } from "@/features/settings/components/AppearanceForm";
 import { FeaturesForm } from "@/features/settings/components/FeaturesForm";
+import { SecurityForm } from "@/features/settings/components/SecurityForm";
 import { CatalogTab } from "@/features/catalog/components/CatalogTab";
 import { LabelSettingsForm } from "@/features/settings/components/LabelSettingsForm";
 import { hasPermission } from "@/lib/permissions";
 import { useAuthStore } from "@/store/auth.store";
 
-const PAGE_DESCRIPTION = "Organization profile, branding, catalog, label defaults and features.";
+const PAGE_DESCRIPTION = "Organization profile, branding, catalog, label defaults, features and security.";
 
 /**
  * Settings as a whole is admin-only, not just the org-editing tabs within it: the Sidebar already
@@ -49,6 +50,7 @@ const SECTIONS = [
   { value: "catalog", label: "Catalog", icon: FolderTree },
   { value: "labels", label: "Labels", icon: QrCode },
   { value: "features", label: "Features", icon: ToggleRight },
+  { value: "security", label: "Security", icon: ShieldCheck },
   { value: "appearance", label: "Appearance", icon: Monitor },
 ] as const;
 
@@ -145,6 +147,12 @@ export function SettingsPage() {
         <TabsContent value="features">
           <SettingsPanel className="max-w-2xl">
             <FeaturesForm org={org} />
+          </SettingsPanel>
+        </TabsContent>
+
+        <TabsContent value="security">
+          <SettingsPanel className="max-w-2xl">
+            <SecurityForm org={org} />
           </SettingsPanel>
         </TabsContent>
 

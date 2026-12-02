@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { IdleSignOut } from "@/components/layout/IdleSignOut";
 import { PlatformShell } from "@/components/layout/PlatformShell";
 import { BrandedLoader } from "@/components/brand/BrandedLoader";
 import { useAuthStore } from "@/store/auth.store";
@@ -107,7 +108,13 @@ function AuthBootstrap({ children }: { children: React.ReactNode }) {
     bootstrap();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      {/* Tenant sessions only; renders nothing until signed in. */}
+      <IdleSignOut />
+    </>
+  );
 }
 
 export function AppRouter() {

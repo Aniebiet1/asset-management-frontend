@@ -14,7 +14,7 @@ import { useResolvedLogoSrc } from "@/lib/useResolvedLogoSrc";
 import { useAssetQuery, useAssetHistoryQuery, useAssetMaintenanceQuery } from "@/features/assets/api";
 import { LabelPreview } from "@/features/labels/components/LabelPreview";
 import { useLabelSheetLayoutQuery } from "@/features/labels/api";
-import { generateSingleLabelPdf } from "@/features/labels/lib/labelPdf";
+import { generateLabelRollPdf } from "@/features/labels/lib/labelPdf";
 import { useAuthStore } from "@/store/auth.store";
 import { CorrectTagDialog } from "@/features/assets/components/CorrectTagDialog";
 import { AssetGallery } from "@/features/assets/components/AssetGallery";
@@ -67,15 +67,19 @@ export function AssetDetailPage() {
     if (!org?.labelFormat || !sheetLayout.data) return;
     setIsPrinting(true);
     try {
-      await generateSingleLabelPdf({
-        asset: { assetTag: asset.assetTag },
+      // One label-sized page, sent to the system print dialog so any installed printer (a Zebra
+      // or Dymo label printer included) can be picked. The Labels page also offers a PDF download.
+      await generateLabelRollPdf({
+        assets: [{ assetTag: asset.assetTag }],
         format: org.labelFormat,
         orgName: org.name,
         logoSrc,
         layout: sheetLayout.data,
+        filename: `label-${asset.assetTag}.pdf`,
+        output: "print",
       });
     } catch {
-      toast.error("Couldn't generate the label PDF. Please try again.");
+      toast.error("Couldn't prepare the label for printing. Please try again.");
     } finally {
       setIsPrinting(false);
     }
@@ -121,7 +125,7 @@ export function AssetDetailPage() {
               className="gap-1.5"
               onClick={handlePrintLabel}
               disabled={!org?.labelFormat || !sheetLayout.data || isPrinting}
-              title={!org?.labelFormat ? "Choose a label format in Settings first" : undefined}
+              title={!org?.labelFormat ? "Choose a label format in Settings first" : "Print this asset's label"}
             >
               {isPrinting ? <Loader2 className="size-3.5 animate-spin" /> : <Printer className="size-3.5" />}
               Label
