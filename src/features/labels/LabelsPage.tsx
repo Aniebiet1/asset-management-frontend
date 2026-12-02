@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, ChevronLeft, ChevronRight, Box, Loader2, Lock, Printer, Settings2 } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, Box, Download, Loader2, Lock, Printer, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,13 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LabelPreview } from "@/features/labels/components/LabelPreview";
 import { useLabelSheetLayoutQuery } from "@/features/labels/api";
-import { generateLabelSheetPdf } from "@/features/labels/lib/labelPdf";
+import { generateLabelRollPdf, generateLabelSheetPdf, type LabelOutput } from "@/features/labels/lib/labelPdf";
 import { useAssetsQuery } from "@/features/assets/api";
 import { useCategoriesQuery, useLocationsQuery } from "@/features/catalog/api";
 import { hasPermission } from "@/lib/permissions";
 import { useResolvedLogoSrc } from "@/lib/useResolvedLogoSrc";
 import { useAuthStore } from "@/store/auth.store";
+import { useLabelPrinterStore, type LabelPrinterKind } from "@/store/labelPrinter.store";
 import type { AssetStatus } from "@/types";
 
 const statusOptions: { value: AssetStatus | "all"; label: string }[] = [
@@ -52,7 +53,9 @@ export function LabelsPage() {
   const [locationId, setLocationId] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Map<string, SelectedAsset>>(new Map());
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerating, setIsGenerating] = useState<LabelOutput | null>(null);
+  const labelPrinter = useLabelPrinterStore((s) => s.labelPrinter);
+  const setLabelPrinter = useLabelPrinterStore((s) => s.setLabelPrinter);
 
   const categories = useCategoriesQuery();
   const locations = useLocationsQuery();
@@ -114,38 +117,78 @@ export function LabelsPage() {
 
   const selectedList = Array.from(selected.values());
 
-  const handlePrint = async () => {
+  const handleOutput = async (output: LabelOutput) => {
     if (!org.labelFormat || selectedList.length === 0 || !sheetLayout.data) return;
-    setIsGenerating(true);
+    setIsGenerating(output);
+    const generate = labelPrinter === "roll" ? generateLabelRollPdf : generateLabelSheetPdf;
     try {
-      await generateLabelSheetPdf({
+      await generate({
         assets: selectedList,
         format: org.labelFormat,
         orgName: org.name,
         logoSrc,
         layout: sheetLayout.data,
         filename: `asset-labels-${new Date().toISOString().slice(0, 10)}.pdf`,
+        output,
       });
-      toast.success(`${selectedList.length} label${selectedList.length === 1 ? "" : "s"} exported`);
+      if (output === "download") toast.success(`${selectedList.length} label${selectedList.length === 1 ? "" : "s"} exported`);
     } catch {
-      toast.error("Couldn't generate the label PDF. Please try again.");
+      toast.error(output === "print" ? "Couldn't prepare the labels for printing. Please try again." : "Couldn't generate the label PDF. Please try again.");
     } finally {
-      setIsGenerating(false);
+      setIsGenerating(null);
     }
   };
+
+  const outputDisabled = selectedList.length === 0 || !org.labelFormat || !sheetLayout.data || isGenerating !== null;
 
   return (
     <div>
       <PageHeader
         title="Labels"
-        description="Select the assets you want to print labels for, then export them as a PDF sheet."
+        description="Select the assets you want labels for, then print them on any printer installed on this computer, or download a PDF."
         actions={
-          <Button size="sm" className="gap-1.5" onClick={handlePrint} disabled={selectedList.length === 0 || !org.labelFormat || isGenerating}>
-            {isGenerating ? <Loader2 className="size-3.5 animate-spin" /> : <Printer className="size-3.5" />}
-            Print {selectedList.length > 0 ? `${selectedList.length} ` : ""}Label{selectedList.length === 1 ? "" : "s"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={labelPrinter} onValueChange={(v) => setLabelPrinter(v as LabelPrinterKind)}>
+              <SelectTrigger size="sm" className="w-44" aria-label="Printer type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="roll">Label printer</SelectItem>
+                <SelectItem value="sheet">A4/Letter sheets</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => handleOutput("download")} disabled={outputDisabled}>
+              {isGenerating === "download" ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
+              PDF
+            </Button>
+            <Button size="sm" className="gap-1.5" onClick={() => handleOutput("print")} disabled={outputDisabled}>
+              {isGenerating === "print" ? <Loader2 className="size-3.5 animate-spin" /> : <Printer className="size-3.5" />}
+              Print {selectedList.length > 0 ? `${selectedList.length} ` : ""}Label{selectedList.length === 1 ? "" : "s"}
+            </Button>
+          </div>
         }
       />
+
+      {org.labelFormat && sheetLayout.data && (
+        <p className="mb-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          {labelPrinter === "roll" ? (
+            <>
+              Each label prints as its own {sheetLayout.data.labelWidthMm} x {sheetLayout.data.labelHeightMm} mm page. In the print dialog,
+              choose your label printer (for example Zebra ZD421 or Dymo LabelWriter 450), set the paper size to match your labels, and
+              print at actual size (100%), not "Fit to page". Change the label size in{" "}
+              <Link to="/settings?tab=labels" className="text-brand-link underline-offset-4 hover:underline">
+                Settings
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              Labels print in a grid on {sheetLayout.data.pageSize === "a4" ? "A4" : "Letter"} sheets. In the print dialog, choose your printer
+              and print at actual size (100%), not "Fit to page", so the labels line up with the sheet.
+            </>
+          )}
+        </p>
+      )}
 
       {!org.labelFormat ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 py-16 text-center">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { BrandedAuthCard } from "@/components/auth/BrandedAuthCard";
 import { useAuthStore } from "@/store/auth.store";
 import { ApiError } from "@/lib/http-error";
 import { useOrgBranding } from "./useOrgBranding";
+import { IDLE_SIGNOUT_FLAG_KEY, sessionTimeoutLabel } from "@/lib/sessionTimeout";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -18,6 +19,11 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Set by IdleSignOut right before an inactivity sign-out; shown once, then forgotten.
+  const [idleSignOutMinutes] = useState(() => Number(sessionStorage.getItem(IDLE_SIGNOUT_FLAG_KEY)) || null);
+  useEffect(() => {
+    sessionStorage.removeItem(IDLE_SIGNOUT_FLAG_KEY);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,6 +66,11 @@ export function LoginPage() {
           )}
         </p>
       </div>
+      {idleSignOutMinutes && (
+        <p role="status" className="mb-5 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+          You were signed out after {sessionTimeoutLabel(idleSignOutMinutes)} of inactivity. Sign in again to continue.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-1.5">
           <Label htmlFor="email">Work email</Label>
@@ -100,4 +111,4 @@ export function LoginPage() {
       </form>
     </BrandedAuthCard>
   );
-}
+}

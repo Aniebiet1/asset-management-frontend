@@ -118,6 +118,8 @@ export type OrgFeature = "serviceHistory";
 
 export interface OrgSettings {
   features?: Partial<Record<OrgFeature, boolean>>;
+  /** Inactivity sign-out in minutes, 0 = off. Absent = default (lib/sessionTimeout.ts). */
+  sessionTimeoutMinutes?: number;
 }
 
 export type LabelFormat = NonNullable<Organization["labelFormat"]>;
