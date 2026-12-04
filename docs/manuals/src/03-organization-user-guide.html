@@ -64,8 +64,12 @@
     <tr><td>See purchase price and current value</td><td>&#10003;</td><td>&#10003;</td><td></td></tr>
     <tr><td>Delete assets and correct a locked asset tag</td><td>&#10003;</td><td></td><td></td></tr>
     <tr><td>Manage people, company profile, branding and settings</td><td>&#10003;</td><td></td><td></td></tr>
+    <tr><td>Include % depreciated in report exports</td><td>&#10003;</td><td></td><td></td></tr>
   </table>
   <p class="small muted">The first administrator of your workspace is created by Tecres. Everyone else is added by your administrators (section 9).</p>
+
+  <h3>Super admin and admin</h3>
+  <p>A <b>super admin</b> and an <b>admin</b> can do exactly the same things in your workspace. The only difference is the label: the account Tecres creates when your workspace is set up is a super admin, so it is easy to see who owns the workspace. Any administrator can give someone either role, so give these roles only to people you trust to manage everyone else's access.</p>
 </section>
 
 <!-- 2 -->
@@ -219,15 +223,22 @@
   <ol class="steps">
     <li>Type the asset's tag, name or serial number and select <b>Search</b>, or select <b>Scan</b> and point your camera at its label.</li>
     <li>Check the asset details that appear and select <b>Check Out</b>.</li>
-    <li>Choose the <b>Custodian</b>, optionally an <b>Expected return date</b>, record the <b>Condition at check-out</b> and add notes. Select <b>Check Out</b>.</li>
+    <li>Choose the <b>Custodian</b>, optionally an <b>Expected return date</b>, record the <b>Condition at check-out</b> (<b>Good</b>, <b>Fair</b>, <b>Serviced</b> or <b>Repaired</b>) and add notes. Select <b>Check Out</b>.</li>
   </ol>
   <figure><img src="../assets/shots/t-checkout-dialog.png" alt="Check out dialog"><figcaption>Assigning an asset to a custodian.</figcaption></figure>
 
   <h3>Returning an asset</h3>
   <ol class="steps">
     <li>Find the asset in <b>Active check-outs</b> (or search for it) and select <b>Check In</b>.</li>
-    <li>Record its condition on return and any notes, then confirm. The asset becomes <b>Available</b> again.</li>
+    <li>Record its condition on return and any notes, then confirm. The form tells you what your choice will do to the asset.</li>
   </ol>
+  <table class="small">
+    <tr><th>Returned as</th><th>The asset becomes</th></tr>
+    <tr><td>Good, Fair</td><td><b>Available</b></td></tr>
+    <tr><td>Depreciated</td><td><b>Available</b>, marked Depreciated so it can be reviewed for replacement or disposal</td></tr>
+    <tr><td>Needs Service, Faulty, Damaged</td><td><b>In Maintenance</b>, so it cannot be handed out again until it is fixed</td></tr>
+    <tr><td>Theft</td><td><b>Lost / Missing</b>, keeping the condition it was last known to be in</td></tr>
+  </table>
   <p><b>Receipt</b> downloads a PDF receipt of the check-out for your records.</p>
 </section>
 
@@ -240,8 +251,8 @@
   <h3>Requesting maintenance (everyone)</h3>
   <ol class="steps">
     <li>Select <b>Schedule maintenance</b>.</li>
-    <li>Choose the asset, give the job a title, pick the type (preventive, corrective, calibration, inspection or upgrade) and priority, set the scheduled date and optionally the vendor or technician.</li>
-    <li>Save. The job appears as <b>Scheduled</b>.</li>
+    <li>Choose one or more assets: search the register by name, tag or serial number and tick each one you need. Earlier ticks stay selected while you search again. Give the job a title, pick the type (preventive, corrective, calibration, inspection or upgrade) and priority, set the scheduled date and optionally the vendor or technician.</li>
+    <li>Save. Each asset you picked gets its own job, shown as <b>Scheduled</b>, so you can complete, cost or cancel each one separately.</li>
   </ol>
 
   <h3>Progressing and completing work (admins, asset managers)</h3>
@@ -325,6 +336,7 @@
     <li><b>Group</b> by asset type, location or depreciation band, and <b>sort</b> by any column, ascending or descending. <b>Reset</b> clears everything.</li>
     <li><b>Export</b> downloads exactly what is on screen as <b>CSV</b>, <b>Excel</b> or <b>PDF</b>.</li>
   </ul>
+  <div class="callout"><div class="t">Exports for external auditors</div><p>Exports include <b>Current Value</b> but leave out <b>% depreciated</b>, so a report can go straight to an external auditor. Super admins and admins see an <b>Include % depreciated</b> switch at the top of the <b>Export</b> menu; turn it on before choosing a format when you want the column for internal use. Your choice is remembered on that computer. Other roles never see the switch and always export without the column. In PDF exports, amounts show without the currency sign and the currency code appears in the column heading, for example <b>Current Value (NGN)</b>.</p></div>
   <p class="small">Depreciation is calculated on a straight-line basis from the purchase date.</p>
 </section>
 

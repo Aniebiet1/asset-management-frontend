@@ -291,10 +291,10 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
     return { assetCount: counted, totalPurchase, totalCurrent, avgPercentDepreciated: percentSum / counted };
   }, [valuation.data]);
 
-  // Only a super admin decides whether exports carry % depreciated. Everyone else always exports
-  // without it, even in a browser where a super admin once switched it on.
-  const isSuperAdmin = useAuthStore((s) => s.currentUser?.role === "super_admin");
-  const canChoosePercentDepreciated = canViewValuation && isSuperAdmin;
+  // Only admins and super admins decide whether exports carry % depreciated. Everyone else always
+  // exports without it, even in a browser where an admin once switched it on.
+  const isAdmin = useAuthStore((s) => s.currentUser?.role === "super_admin" || s.currentUser?.role === "admin");
+  const canChoosePercentDepreciated = canViewValuation && isAdmin;
   const [percentDepreciatedChoice, setIncludePercentDepreciated] = useState(
     () => localStorage.getItem(EXPORT_PERCENT_KEY) === "1"
   );
