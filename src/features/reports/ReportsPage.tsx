@@ -27,7 +27,15 @@ import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -57,6 +65,9 @@ import { resolveLogoDataUrl } from "@/lib/pdfLogo";
 import { useResolvedLogoSrc } from "@/lib/useResolvedLogoSrc";
 import { useAuthStore } from "@/store/auth.store";
 import type { Organization } from "@/types";
+
+/** Remembered per browser: whether report exports carry the Percent Depreciated column. */
+const EXPORT_PERCENT_KEY = "tecres_export_percent_depreciated";
 
 type DateFieldMode = "purchaseDate" | "depreciationDate";
 type GroupByMode = "none" | "category" | "location" | "depreciationBucket";
@@ -280,6 +291,14 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
     return { assetCount: counted, totalPurchase, totalCurrent, avgPercentDepreciated: percentSum / counted };
   }, [valuation.data]);
 
+  const [includePercentDepreciated, setIncludePercentDepreciated] = useState(
+    () => localStorage.getItem(EXPORT_PERCENT_KEY) === "1"
+  );
+  const toggleIncludePercentDepreciated = (next: boolean) => {
+    setIncludePercentDepreciated(next);
+    localStorage.setItem(EXPORT_PERCENT_KEY, next ? "1" : "0");
+  };
+
   const exportColumns: ExportColumn<DisplayRow>[] = useMemo(() => {
     const columns: ExportColumn<DisplayRow>[] = [
       { header: "Asset Tag", accessor: (r) => r.asset.assetTag },
@@ -295,15 +314,19 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
         {
           header: "Current Value",
           accessor: (r) => (r.currentValue !== undefined ? formatCurrency(r.currentValue, org.currency, org.currencySymbol) : "-"),
-        },
-        {
-          header: "Percent Depreciated",
-          accessor: (r) => (r.percentDepreciated !== undefined ? `${r.percentDepreciated.toFixed(1)}%` : "-"),
         }
       );
+      // Off unless asked for: exports often go to external auditors, who should see values but
+      // not how far through its life each asset is.
+      if (includePercentDepreciated) {
+        columns.push({
+          header: "Percent Depreciated",
+          accessor: (r) => (r.percentDepreciated !== undefined ? `${r.percentDepreciated.toFixed(1)}%` : "-"),
+        });
+      }
     }
     return columns;
-  }, [canViewValuation, org.currency, org.currencySymbol]);
+  }, [canViewValuation, includePercentDepreciated, org.currency, org.currencySymbol]);
 
   const exportFilenameBase = `asset-report-${new Date().toISOString().slice(0, 10)}`;
   /** Exports every asset matching the current filters and date range, not just the page on screen. */
@@ -477,7 +500,22 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
                   {exporting ? "Exporting..." : "Export"}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-52">
+                {canViewValuation && (
+                  <>
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">Columns</DropdownMenuLabel>
+                    <DropdownMenuCheckboxItem
+                      checked={includePercentDepreciated}
+                      onCheckedChange={(v) => toggleIncludePercentDepreciated(v === true)}
+                      // Keep the menu open so the person can tick it and then pick a format.
+                      onSelect={(e) => e.preventDefault()}
+                    >
+                      Include % depreciated
+                    </DropdownMenuCheckboxItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">Export as</DropdownMenuLabel>
+                  </>
+                )}
                 <DropdownMenuItem onSelect={() => void runExport("csv")}>
                   <FileText className="size-3.5" />
                   CSV
