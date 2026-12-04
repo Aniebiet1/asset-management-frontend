@@ -34,6 +34,16 @@ export function useCreateMaintenanceMutation() {
   });
 }
 
+/** One job per asset with the same details (backend POST /maintenance/bulk). */
+export function useCreateMaintenanceBulkMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Record<string, unknown> & { assetIds: string[] }) =>
+      apiFetch<{ data: MaintenanceRecord[] }>("/maintenance/bulk", { method: "POST", body: JSON.stringify(input) }).then((r) => r.data),
+    onSuccess: () => invalidateMaintenance(queryClient),
+  });
+}
+
 export function useUpdateMaintenanceMutation() {
   const queryClient = useQueryClient();
   return useMutation({

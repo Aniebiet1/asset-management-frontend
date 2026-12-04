@@ -195,7 +195,10 @@ const conditionOptions = [
   { value: "good", label: "Good" },
   { value: "fair", label: "Fair" },
   { value: "poor", label: "Poor" },
+  { value: "needs_service", label: "Needs Service" },
+  { value: "faulty", label: "Faulty" },
   { value: "damaged", label: "Damaged" },
+  { value: "depreciated", label: "Depreciated" },
   { value: "maintenance", label: "Under Maintenance" },
 ];
 

@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, ConditionBadge, MaintenanceStatusBadge } from "@/components/common/StatusBadge";
+import { conditionLabel } from "@/lib/conditions";
 import { DashboardCard, IconTile, Meter } from "@/components/common/DashboardCard";
 import { hasPermission } from "@/lib/permissions";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
@@ -250,7 +251,9 @@ export function AssetDetailPage() {
                             <p className="font-medium text-foreground">{h.userName ?? "Unknown user"}</p>
                             <p className="text-xs text-muted-foreground">
                               Checked out {formatDateTime(h.assignedAt)}
-                              {h.returnedAt ? ` · Returned ${formatDateTime(h.returnedAt)}` : " · Not yet returned"}
+                              {h.returnedAt
+                                ? ` · Returned ${formatDateTime(h.returnedAt)}${h.conditionIn ? ` (${conditionLabel(h.conditionIn)})` : ""}`
+                                : " · Not yet returned"}
                             </p>
                           </div>
                           <ConditionBadge condition={h.conditionOut} />
