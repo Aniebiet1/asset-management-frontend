@@ -236,7 +236,16 @@ export type AssetStatus = "available" | "in_use" | "in_maintenance" | "reserved"
  * carries it until that job closes (backend maintenance.service.ts). Anywhere a person grades an
  * asset by hand (check-in, audits) uses `SelectableAssetCondition` instead.
  */
-export type AssetCondition = "excellent" | "good" | "fair" | "poor" | "damaged" | "maintenance";
+export type AssetCondition =
+  | "excellent"
+  | "good"
+  | "fair"
+  | "poor"
+  | "needs_service"
+  | "faulty"
+  | "damaged"
+  | "depreciated"
+  | "maintenance";
 export type SelectableAssetCondition = Exclude<AssetCondition, "maintenance">;
 
 export interface Asset {
@@ -307,8 +316,9 @@ export interface AssetAssignment {
   assignedAt: string;
   expectedReturnDate: string | null;
   returnedAt: string | null;
-  conditionOut: AssetCondition;
-  conditionIn: AssetCondition | null;
+  /** See src/lib/conditions.ts: includes serviced/repaired/stolen, which never land on an asset. */
+  conditionOut: string;
+  conditionIn: string | null;
   notes: string | null;
   receiptNo: string | null;
   signatureUrl: string | null;

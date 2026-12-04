@@ -42,16 +42,16 @@ import { BarcodeScanner } from "@/features/check-in-out/components/BarcodeScanne
 import { loanStatus } from "@/features/check-in-out/loanStatus";
 import { useAssetValue } from "@/features/assets/useAssetValue";
 import { useAuthStore } from "@/store/auth.store";
-import type { AssetAssignment, SelectableAssetCondition } from "@/types";
-
-const CONDITIONS: SelectableAssetCondition[] = ["excellent", "good", "fair", "poor", "damaged"];
-const CONDITION_LABEL: Record<SelectableAssetCondition, string> = {
-  excellent: "Excellent",
-  good: "Good",
-  fair: "Fair",
-  poor: "Poor",
-  damaged: "Damaged",
-};
+import {
+  CHECKIN_CONDITIONS,
+  CHECKIN_EFFECT,
+  CHECKOUT_CONDITIONS,
+  conditionLabel,
+  conditionRgb,
+  type CheckinCondition,
+  type CheckoutCondition,
+} from "@/lib/conditions";
+import type { AssetAssignment } from "@/types";
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
@@ -79,12 +79,12 @@ export function CheckInOutPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [custodianId, setCustodianId] = useState("");
   const [expectedReturnDate, setExpectedReturnDate] = useState("");
-  const [conditionOut, setConditionOut] = useState<SelectableAssetCondition>("good");
+  const [conditionOut, setConditionOut] = useState<CheckoutCondition>("good");
   const [checkoutNotes, setCheckoutNotes] = useState("");
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const [checkinTarget, setCheckinTarget] = useState<AssetAssignment | null>(null);
-  const [conditionIn, setConditionIn] = useState<SelectableAssetCondition>("good");
+  const [conditionIn, setConditionIn] = useState<CheckinCondition>("good");
   const [checkinNotes, setCheckinNotes] = useState("");
   const [checkinError, setCheckinError] = useState<string | null>(null);
 
@@ -235,13 +235,6 @@ export function CheckInOutPage() {
       const isReturned = Boolean(receipt.returnedAt);
       const statusLabel = isReturned ? "RETURNED" : "ACTIVE";
       const statusRgb: [number, number, number] = isReturned ? [5, 150, 105] : [37, 99, 235];
-      const conditionRgb: Record<SelectableAssetCondition, [number, number, number]> = {
-        excellent: [5, 150, 105],
-        good: [37, 99, 235],
-        fair: [217, 119, 6],
-        poor: [234, 88, 12],
-        damaged: [220, 38, 38],
-      };
 
       // Header band, tinted with the org's brand color so the receipt matches the app theme.
       const bandHeight = 30;
@@ -289,9 +282,10 @@ export function CheckInOutPage() {
         ["Custodian", person?.name ?? receipt.userId],
         ["Checked Out", formatDateTime(receipt.assignedAt)],
         ["Expected Return", receipt.expectedReturnDate ? formatDate(receipt.expectedReturnDate) : "Not set"],
-        ["Condition Out", CONDITION_LABEL[receipt.conditionOut as SelectableAssetCondition] ?? receipt.conditionOut],
+        ["Condition Out", conditionLabel(receipt.conditionOut)],
         ["Returned", receipt.returnedAt ? formatDateTime(receipt.returnedAt) : "Not yet returned"],
       ];
+      if (receipt.returnedAt && receipt.conditionIn) rows.push(["Condition In", conditionLabel(receipt.conditionIn)]);
       if (receipt.notes) rows.push(["Notes", receipt.notes]);
 
       autoTable(doc, {
@@ -307,8 +301,8 @@ export function CheckInOutPage() {
         didParseCell: (data) => {
           if (data.section !== "body" || data.column.index !== 1) return;
           const label = rows[data.row.index]?.[0];
-          if (label === "Condition Out") {
-            data.cell.styles.textColor = conditionRgb[receipt.conditionOut as SelectableAssetCondition] ?? [23, 23, 23];
+          if (label === "Condition Out" || label === "Condition In") {
+            data.cell.styles.textColor = conditionRgb(label === "Condition Out" ? receipt.conditionOut : receipt.conditionIn);
             data.cell.styles.fontStyle = "bold";
           }
           if (label === "Returned") {
@@ -689,14 +683,14 @@ export function CheckInOutPage() {
               />
             </FormField>
             <FormField label="Condition at check-out" htmlFor="conditionOut">
-              <Select value={conditionOut} onValueChange={(v) => setConditionOut(v as SelectableAssetCondition)}>
+              <Select value={conditionOut} onValueChange={(v) => setConditionOut(v as CheckoutCondition)}>
                 <SelectTrigger id="conditionOut" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CONDITIONS.map((c) => (
+                  {CHECKOUT_CONDITIONS.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {CONDITION_LABEL[c]}
+                      {conditionLabel(c)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -727,23 +721,19 @@ export function CheckInOutPage() {
           </DialogHeader>
           <form onSubmit={handleCheckinSubmit} className="space-y-4">
             <FormField label="Condition at check-in" htmlFor="conditionIn" required>
-              <Select value={conditionIn} onValueChange={(v) => setConditionIn(v as SelectableAssetCondition)}>
+              <Select value={conditionIn} onValueChange={(v) => setConditionIn(v as CheckinCondition)}>
                 <SelectTrigger id="conditionIn" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CONDITIONS.map((c) => (
+                  {CHECKIN_CONDITIONS.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {CONDITION_LABEL[c]}
+                      {conditionLabel(c)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {conditionIn === "damaged" && (
-                <p className="text-[11px] text-muted-foreground">
-                  Marking this damaged moves the asset to "In Maintenance" instead of "Available".
-                </p>
-              )}
+              {CHECKIN_EFFECT[conditionIn] && <p className="text-[11px] text-muted-foreground">{CHECKIN_EFFECT[conditionIn]}</p>}
             </FormField>
             <FormField label="Notes" htmlFor="checkinNotes" hint="Optional">
               <Textarea id="checkinNotes" value={checkinNotes} onChange={(e) => setCheckinNotes(e.target.value)} />

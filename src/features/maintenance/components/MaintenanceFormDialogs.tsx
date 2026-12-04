@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,9 +11,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormField } from "@/components/ui/form";
 import { ApiError } from "@/lib/http-error";
-import { useAssetsQuery } from "@/features/assets/api";
 import { useVendorsQuery } from "@/features/catalog/api";
-import { useCreateMaintenanceMutation, useUpdateMaintenanceMutation } from "@/features/maintenance/api";
+import { useCreateMaintenanceBulkMutation, useUpdateMaintenanceMutation } from "@/features/maintenance/api";
+import { MultiAssetPicker } from "@/features/maintenance/components/MultiAssetPicker";
 import type { MaintenanceRecord } from "@/types";
 
 const NONE = "__none__";
@@ -46,61 +46,6 @@ function toDateInputValue(value: string | null | undefined): string {
   return value.slice(0, 10);
 }
 
-/**
- * Asset picker shared by both dialogs: a plain text filter above a Select, since this project's
- * Select primitive has no built-in search and a combobox component isn't in the registry yet.
- * Fetches a flat page of assets (pageSize 200) rather than paginating - fine for the org sizes
- * this app targets today; a searchable server-side asset picker is a reasonable follow-up if org
- * asset counts grow past that.
- */
-function AssetPickerField({
-  value,
-  onChange,
-  error,
-}: {
-  value: string;
-  onChange: (id: string) => void;
-  error?: string;
-}) {
-  const [search, setSearch] = useState("");
-  const assets = useAssetsQuery({ pageSize: 200 });
-  const rows = assets.data?.data ?? [];
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((a) => a.name.toLowerCase().includes(q) || a.assetTag.toLowerCase().includes(q));
-  }, [rows, search]);
-
-  return (
-    <FormField label="Asset" htmlFor="assetId" required error={error}>
-      <div className="space-y-1.5">
-        <Input
-          placeholder="Search by name or tag..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="h-8 text-xs"
-        />
-        <Select value={value} onValueChange={onChange}>
-          <SelectTrigger id="assetId" className="w-full">
-            <SelectValue placeholder={assets.isLoading ? "Loading assets..." : "Select asset"} />
-          </SelectTrigger>
-          <SelectContent>
-            {filtered.length === 0 ? (
-              <div className="px-2 py-1.5 text-xs text-muted-foreground">No matching assets.</div>
-            ) : (
-              filtered.map((a) => (
-                <SelectItem key={a.id} value={a.id}>
-                  {a.name} ({a.assetTag})
-                </SelectItem>
-              ))
-            )}
-          </SelectContent>
-        </Select>
-      </div>
-    </FormField>
-  );
-}
-
 function VendorField({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const vendors = useVendorsQuery();
   return (
@@ -126,8 +71,14 @@ function VendorField({ value, onChange }: { value: string; onChange: (id: string
 // Create
 // ---------------------------------------------------------------------------
 
+/** Matches the backend's MAX_BULK_MAINTENANCE_ASSETS. */
+const MAX_ASSETS_PER_SCHEDULE = 500;
+
 const createSchema = z.object({
-  assetId: z.string().min(1, "Asset is required"),
+  assets: z
+    .array(z.object({ id: z.string(), name: z.string(), assetTag: z.string() }))
+    .min(1, "Select at least one asset")
+    .max(MAX_ASSETS_PER_SCHEDULE),
   title: z.string().trim().min(1, "Title is required").max(255),
   description: z.string().trim().optional(),
   maintenanceType: z.enum(["preventive", "corrective", "calibration", "inspection", "upgrade"]),
@@ -142,18 +93,19 @@ type CreateFormValues = z.infer<typeof createSchema>;
 
 export function CreateMaintenanceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [formError, setFormError] = useState<string | null>(null);
-  const createMaintenance = useCreateMaintenanceMutation();
+  const createMaintenance = useCreateMaintenanceBulkMutation();
 
   const {
     register,
     control,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateFormValues>({
     resolver: zodResolver(createSchema),
     defaultValues: {
-      assetId: "",
+      assets: [],
       title: "",
       description: "",
       maintenanceType: "preventive",
@@ -164,6 +116,8 @@ export function CreateMaintenanceDialog({ open, onOpenChange }: { open: boolean;
       notes: "",
     },
   });
+
+  const watchedAssets = watch("assets");
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -176,8 +130,8 @@ export function CreateMaintenanceDialog({ open, onOpenChange }: { open: boolean;
   const onSubmit = async (values: CreateFormValues) => {
     setFormError(null);
     try {
-      await createMaintenance.mutateAsync({
-        assetId: values.assetId,
+      const records = await createMaintenance.mutateAsync({
+        assetIds: values.assets.map((a) => a.id),
         title: values.title,
         description: values.description || undefined,
         maintenanceType: values.maintenanceType,
@@ -187,7 +141,7 @@ export function CreateMaintenanceDialog({ open, onOpenChange }: { open: boolean;
         technicianName: values.technicianName || undefined,
         notes: values.notes || undefined,
       });
-      toast.success("Maintenance scheduled");
+      toast.success(records.length === 1 ? "Maintenance scheduled" : `Maintenance scheduled for ${records.length} assets`);
       handleOpenChange(false);
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Couldn't schedule this maintenance. Please try again.");
@@ -199,11 +153,11 @@ export function CreateMaintenanceDialog({ open, onOpenChange }: { open: boolean;
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Schedule maintenance</DialogTitle>
-          <DialogDescription>Create a maintenance record for an asset.</DialogDescription>
+          <DialogDescription>Pick one or more assets. Each one gets its own maintenance record with these details.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Controller control={control} name="assetId" render={({ field }) => (
-            <AssetPickerField value={field.value} onChange={field.onChange} error={errors.assetId?.message} />
+          <Controller control={control} name="assets" render={({ field }) => (
+            <MultiAssetPicker value={field.value} onChange={field.onChange} error={errors.assets?.message} max={MAX_ASSETS_PER_SCHEDULE} />
           )} />
 
           <FormField label="Title" htmlFor="title" required error={errors.title?.message}>
@@ -272,7 +226,7 @@ export function CreateMaintenanceDialog({ open, onOpenChange }: { open: boolean;
             </Button>
             <Button type="submit" disabled={isSubmitting} className="gap-1.5">
               {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
-              Schedule maintenance
+              {watchedAssets.length > 1 ? `Schedule for ${watchedAssets.length} assets` : "Schedule maintenance"}
             </Button>
           </DialogFooter>
         </form>
