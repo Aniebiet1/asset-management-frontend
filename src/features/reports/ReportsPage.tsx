@@ -29,7 +29,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -39,6 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/common/PageHeader";
 import { IconTile, StatTile } from "@/components/common/DashboardCard";
@@ -291,9 +291,14 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
     return { assetCount: counted, totalPurchase, totalCurrent, avgPercentDepreciated: percentSum / counted };
   }, [valuation.data]);
 
-  const [includePercentDepreciated, setIncludePercentDepreciated] = useState(
+  // Only a super admin decides whether exports carry % depreciated. Everyone else always exports
+  // without it, even in a browser where a super admin once switched it on.
+  const isSuperAdmin = useAuthStore((s) => s.currentUser?.role === "super_admin");
+  const canChoosePercentDepreciated = canViewValuation && isSuperAdmin;
+  const [percentDepreciatedChoice, setIncludePercentDepreciated] = useState(
     () => localStorage.getItem(EXPORT_PERCENT_KEY) === "1"
   );
+  const includePercentDepreciated = canChoosePercentDepreciated && percentDepreciatedChoice;
   const toggleIncludePercentDepreciated = (next: boolean) => {
     setIncludePercentDepreciated(next);
     localStorage.setItem(EXPORT_PERCENT_KEY, next ? "1" : "0");
@@ -507,18 +512,31 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
                   {exporting ? "Exporting..." : "Export"}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-52">
-                {canViewValuation && (
+              <DropdownMenuContent align="end" className="min-w-60">
+                {canChoosePercentDepreciated && (
                   <>
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">Columns</DropdownMenuLabel>
-                    <DropdownMenuCheckboxItem
-                      checked={includePercentDepreciated}
-                      onCheckedChange={(v) => toggleIncludePercentDepreciated(v === true)}
-                      // Keep the menu open so the person can tick it and then pick a format.
-                      onSelect={(e) => e.preventDefault()}
+                    <DropdownMenuItem
+                      role="menuitemcheckbox"
+                      aria-checked={includePercentDepreciated}
+                      // Keep the menu open so the switch can be flipped before picking a format.
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        toggleIncludePercentDepreciated(!includePercentDepreciated);
+                      }}
+                      className="items-start gap-3 py-2"
                     >
-                      Include % depreciated
-                    </DropdownMenuCheckboxItem>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-sm font-medium">Include % depreciated</span>
+                        <span className="text-xs text-muted-foreground">Leave off for external auditors</span>
+                      </span>
+                      <Switch
+                        checked={includePercentDepreciated}
+                        size="sm"
+                        tabIndex={-1}
+                        aria-hidden
+                        className="pointer-events-none mt-0.5"
+                      />
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuLabel className="text-xs text-muted-foreground">Export as</DropdownMenuLabel>
                   </>
