@@ -7,6 +7,15 @@ import autoTable from "jspdf-autotable";
 export interface ExportColumn<T> {
   header: string;
   accessor: (row: T) => string;
+  /** Numbers and amounts line up on the right in the PDF. */
+  align?: "left" | "right";
+  /**
+   * PDF-only overrides. jsPDF's built-in fonts only cover Latin-1, so a symbol like the naira sign
+   * prints as a broken glyph and scrambles the spacing after it: money columns put the currency
+   * code in the header instead and print bare amounts.
+   */
+  pdfHeader?: string;
+  pdfAccessor?: (row: T) => string;
 }
 
 function toSheetRows<T>(rows: T[], columns: ExportColumn<T>[]): Record<string, string>[] {
@@ -60,10 +69,13 @@ export function exportRowsToPdf<T>(
   doc.text(title, titleX, branding?.orgName ? 17 : 12);
   autoTable(doc, {
     startY: 22,
-    head: [columns.map((c) => c.header)],
-    body: rows.map((row) => columns.map((c) => c.accessor(row))),
+    head: [columns.map((c) => ({ content: c.pdfHeader ?? c.header, styles: { halign: c.align ?? "left" } }))],
+    body: rows.map((row) => columns.map((c) => (c.pdfAccessor ?? c.accessor)(row))),
     styles: { fontSize: 8 },
     headStyles: { fillColor: [38, 38, 38] },
+    columnStyles: Object.fromEntries(
+      columns.flatMap((c, i) => (c.align === "right" ? [[i, { halign: "right" as const }]] : []))
+    ),
   });
   doc.save(filename);
 }

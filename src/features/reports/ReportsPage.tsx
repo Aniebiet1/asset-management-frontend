@@ -314,6 +314,12 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
         {
           header: "Current Value",
           accessor: (r) => (r.currentValue !== undefined ? formatCurrency(r.currentValue, org.currency, org.currencySymbol) : "-"),
+          align: "right",
+          pdfHeader: `Current Value (${org.currency ?? "NGN"})`,
+          pdfAccessor: (r) =>
+            r.currentValue !== undefined
+              ? r.currentValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : "-",
         }
       );
       // Off unless asked for: exports often go to external auditors, who should see values but
@@ -322,6 +328,7 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
         columns.push({
           header: "Percent Depreciated",
           accessor: (r) => (r.percentDepreciated !== undefined ? `${r.percentDepreciated.toFixed(1)}%` : "-"),
+          align: "right",
         });
       }
     }
