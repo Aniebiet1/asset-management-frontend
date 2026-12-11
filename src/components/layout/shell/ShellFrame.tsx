@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { PageTransition } from "@/components/common/PageTransition";
+import { usePrefsStore } from "@/store/prefs.store";
 
 interface ShellFrameProps {
   sidebar: ReactNode;
@@ -19,8 +21,16 @@ interface ShellFrameProps {
  * org branding reaches the shell only through applyOrgTheme.
  */
 export function ShellFrame({ sidebar, header, dock, footer, children }: ShellFrameProps) {
+  const density = usePrefsStore((s) => s.tableDensity);
   return (
-    <div className="app-canvas flex min-h-dvh bg-frame lg:h-dvh lg:overflow-hidden">
+    <div data-density={density} className="app-canvas flex min-h-dvh bg-frame lg:h-dvh lg:overflow-hidden">
+      {/* Keyboard users get straight to the page instead of tabbing through the whole sidebar. */}
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-lg bg-card px-3 py-2 text-sm font-medium text-foreground ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
       {sidebar}
       <div
         data-shell-scroll
@@ -28,7 +38,9 @@ export function ShellFrame({ sidebar, header, dock, footer, children }: ShellFra
       >
         {header}
         <div className="flex flex-1 flex-col rounded-t-[1.5rem] bg-canvas lg:rounded-none">
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-6 lg:pb-8">{children}</main>
+          <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pt-5 pb-28 outline-none sm:px-6 lg:px-8 lg:pt-6 lg:pb-8">
+            <PageTransition>{children}</PageTransition>
+          </main>
           {footer}
         </div>
       </div>

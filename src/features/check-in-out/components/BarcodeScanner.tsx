@@ -70,6 +70,8 @@ export function BarcodeScanner({ onDetected, onError, continuous = false }: Barc
   onErrorRef.current = onError;
   const [status, setStatus] = useState<"starting" | "scanning" | "reading">("starting");
   const [lastRead, setLastRead] = useState<string | null>(null);
+  // Bumps on every read; keys the green wash so consecutive hits each flash.
+  const [hitCount, setHitCount] = useState(0);
   const frameRef = useRef<HTMLDivElement>(null);
   const scannerElRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
@@ -122,6 +124,13 @@ export function BarcodeScanner({ onDetected, onError, continuous = false }: Barc
         busy = true;
         last = { text, at: Date.now() };
         setLastRead(text);
+        setHitCount((n) => n + 1);
+        // A short buzz confirms the read without looking at the screen; silently a no-op on desktops.
+        try {
+          navigator.vibrate?.(40);
+        } catch {
+          // Not supported.
+        }
         if (!continuous) {
           // Single-shot: the parent closes the scanner on detection.
           void onDetectedRef.current(text);
@@ -207,6 +216,12 @@ export function BarcodeScanner({ onDetected, onError, continuous = false }: Barc
           className="absolute top-0 left-0 origin-top-left"
           style={{ width: VIRTUAL_WIDTH, transform: `scale(${scale})` }}
         />
+        {status !== "starting" && (
+          <div className="scan-reticle" aria-hidden>
+            <span />
+          </div>
+        )}
+        {hitCount > 0 && <div key={hitCount} className="scan-hit" aria-hidden />}
       </div>
       <p className="mt-2 flex min-h-5 items-center justify-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
         {status === "starting" ? (

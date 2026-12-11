@@ -6,7 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/common/EmptyState";
+import { TableRowsSkeleton } from "@/components/common/Skeletons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatTile } from "@/components/common/DashboardCard";
 import { MaintenanceStatusBadge, PriorityBadge } from "@/components/common/StatusBadge";
@@ -90,7 +91,6 @@ export function MaintenancePage() {
   const all = maintenance.data ?? [];
   const countOf = (status: MaintenanceStatus) => all.filter((r) => r.status === status).length;
   const overdueCount = all.filter(isOverdue).length;
-  const tileValue = (n: number) => (maintenance.isLoading ? "-" : n);
 
   return (
     <div>
@@ -108,15 +108,16 @@ export function MaintenancePage() {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-5 sm:gap-4 xl:grid-cols-4">
-        <StatTile label="Scheduled" value={tileValue(countOf("scheduled"))} icon={CalendarClock} />
-        <StatTile label="In progress" value={tileValue(countOf("in_progress"))} icon={Wrench} />
+        <StatTile label="Scheduled" value={countOf("scheduled")} loading={maintenance.isLoading} icon={CalendarClock} />
+        <StatTile label="In progress" value={countOf("in_progress")} loading={maintenance.isLoading} icon={Wrench} />
         <StatTile
           label="Waiting on parts"
-          value={tileValue(countOf("waiting_parts"))}
+          value={countOf("waiting_parts")}
+          loading={maintenance.isLoading}
           icon={PackageSearch}
           tone={countOf("waiting_parts") > 0 ? "warning" : "brand"}
         />
-        <StatTile label="Overdue" value={tileValue(overdueCount)} icon={AlarmClock} tone={overdueCount > 0 ? "critical" : "brand"} />
+        <StatTile label="Overdue" value={overdueCount} loading={maintenance.isLoading} icon={AlarmClock} tone={overdueCount > 0 ? "critical" : "brand"} />
       </div>
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -136,20 +137,28 @@ export function MaintenancePage() {
       </div>
 
       {isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
+        <Card className="overflow-hidden p-0">
+          <TableRowsSkeleton rows={6} />
+        </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-16 text-center">
-            <Wrench className="size-8 text-muted-foreground" />
-            <p className="text-sm font-medium text-foreground">No maintenance records</p>
-            <p className="text-sm text-muted-foreground">
-              {statusFilter === "all" ? "Nothing scheduled yet." : "No records match this filter."}
-            </p>
-          </CardContent>
+          <EmptyState
+            icon={Wrench}
+            title={statusFilter === "all" ? "No maintenance scheduled" : "Nothing matches this status"}
+            description={statusFilter === "all" ? "Schedule preventive work or log a repair and it will be tracked here." : "Pick another status to see other records."}
+            action={
+              statusFilter !== "all" ? (
+                <Button variant="outline" size="sm" onClick={() => setStatusFilter("all")}>
+                  Show all statuses
+                </Button>
+              ) : canSchedule ? (
+                <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-3.5" />
+                  Schedule maintenance
+                </Button>
+              ) : undefined
+            }
+          />
         </Card>
       ) : (
         <>

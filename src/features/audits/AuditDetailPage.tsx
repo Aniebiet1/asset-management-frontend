@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Camera, Download, Loader2, ScanLine, ShieldCheck, UserCheck, X, XCircle } from "lucide-react";
+import { Camera, Download, Loader2, ScanLine, ShieldCheck, UserCheck, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
+import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -118,12 +119,7 @@ export function AuditDetailPage() {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" className="mb-3 gap-1.5 text-xs" asChild>
-        <Link to="/audits">
-          <ArrowLeft className="size-3.5" />
-          Back to Audits
-        </Link>
-      </Button>
+      <PageBreadcrumbs items={[{ label: "Audits", href: "/audits" }, { label: audit.name }]} />
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>

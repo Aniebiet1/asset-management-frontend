@@ -10,6 +10,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { motion } from "framer-motion";
+import { EmptyState } from "@/components/common/EmptyState";
+import { CardTableSkeleton } from "@/components/common/Skeletons";
+import { fadeRise } from "@/lib/motion";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +27,7 @@ import { FormField } from "@/components/ui/form";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DashboardCard, Meter, StatTile } from "@/components/common/DashboardCard";
 import { ConditionBadge, StatusBadge } from "@/components/common/StatusBadge";
+import { AssetImage } from "@/components/common/AssetImage";
 import { hasPermission } from "@/lib/permissions";
 import { formatCurrency, formatDate, formatDateTime, getInitials } from "@/lib/format";
 import { ApiError } from "@/lib/http-error";
@@ -74,7 +79,8 @@ export function CheckInOutPage() {
   const [inputValue, setInputValue] = useState(assetParam);
   const [activeQuery, setActiveQuery] = useState(assetParam);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
-  const [scannerOpen, setScannerOpen] = useState(false);
+  // `?scan=1` (the phone dock's Scan button) opens the camera straight away.
+  const [scannerOpen, setScannerOpen] = useState(searchParams.get("scan") === "1");
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [custodianId, setCustodianId] = useState("");
@@ -358,17 +364,19 @@ export function CheckInOutPage() {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-5 sm:grid-cols-3 sm:gap-4">
-        <StatTile label="Checked out" value={assignmentsQuery.isLoading ? "-" : activeAssignments.length} icon={ArrowLeftRight} />
+        <StatTile label="Checked out" value={activeAssignments.length} loading={assignmentsQuery.isLoading} icon={ArrowLeftRight} />
         <StatTile
           label="Overdue returns"
-          value={assignmentsQuery.isLoading ? "-" : overdueIds.size}
+          value={overdueIds.size}
+          loading={assignmentsQuery.isLoading}
           icon={AlarmClock}
           tone={overdueIds.size > 0 ? "critical" : "brand"}
         />
         <div className="col-span-2 sm:col-span-1">
           <StatTile
             label="Due in the next 7 days"
-            value={assignmentsQuery.isLoading ? "-" : dueThisWeek}
+            value={dueThisWeek}
+            loading={assignmentsQuery.isLoading}
             icon={CalendarClock}
             tone={dueThisWeek > 0 ? "warning" : "brand"}
           />
@@ -419,9 +427,18 @@ export function CheckInOutPage() {
               {assetsQuery.isFetching ? (
                 <Skeleton className="h-14 w-full" />
               ) : matches.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border py-6 text-center text-sm text-muted-foreground">
-                  No asset matches "{activeQuery}".
-                </p>
+                <EmptyState
+                  icon={Search}
+                  size="compact"
+                  framed
+                  title={`No asset matches "${activeQuery}"`}
+                  description="Check the tag for typos, or search by name, brand or serial number instead."
+                  action={
+                    <Button type="button" variant="outline" size="sm" onClick={resetSearch}>
+                      Clear search
+                    </Button>
+                  }
+                />
               ) : matches.length > 1 && !selectedAsset ? (
                 <div className="space-y-1.5">
                   <p className="text-xs text-muted-foreground">{matches.length} assets matched, pick one:</p>
@@ -434,11 +451,7 @@ export function CheckInOutPage() {
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
                         <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-                          {asset.imageUrl ? (
-                            <img src={asset.imageUrl} alt={asset.name} className="size-full object-cover" />
-                          ) : (
-                            <Box className="size-4 text-muted-foreground" />
-                          )}
+                          <AssetImage src={asset.imageUrl} alt={asset.name} iconClassName="size-4" />
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-foreground">{asset.name}</span>
@@ -452,14 +465,10 @@ export function CheckInOutPage() {
                   ))}
                 </div>
               ) : selectedAsset ? (
-                <div className="rounded-lg border border-border p-4">
+                <motion.div key={selectedAsset.id} variants={fadeRise} initial="initial" animate="animate" className="rounded-lg border border-border p-4">
                   <div className="flex gap-3">
                     <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted sm:size-20">
-                      {selectedAsset.imageUrl ? (
-                        <img src={selectedAsset.imageUrl} alt={selectedAsset.name} className="size-full object-cover" />
-                      ) : (
-                        <Box className="size-6 text-muted-foreground" />
-                      )}
+                      <AssetImage src={selectedAsset.imageUrl} alt={selectedAsset.name} iconClassName="size-6" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -562,7 +571,7 @@ export function CheckInOutPage() {
                       <p className="text-xs text-muted-foreground">You don't have permission to check assets in or out.</p>
                     )}
                   </div>
-                </div>
+                </motion.div>
               ) : null}
             </div>
           )}
@@ -571,12 +580,9 @@ export function CheckInOutPage() {
 
       <DashboardCard title="Active check-outs" description="Late returns first, then whatever is due back soonest.">
         {assignmentsQuery.isLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
-          </div>
+          <CardTableSkeleton rows={3} />
         ) : loans.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No assets are currently checked out.</p>
+          <EmptyState icon={ArrowLeftRight} size="compact" title="Nothing is checked out" description="Scan or search an asset above to check it out to someone." />
         ) : (
           <ul className="-mx-4 divide-y divide-border sm:-mx-5">
             {loans.map(({ assignment, status }) => {

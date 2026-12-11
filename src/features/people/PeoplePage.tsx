@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   RotateCw,
   Ban,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
@@ -17,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/common/EmptyState";
+import { TableRowsSkeleton } from "@/components/common/Skeletons";
 import {
   Dialog,
   DialogContent,
@@ -277,15 +280,11 @@ export function PeoplePage() {
 
       {people.isLoading ? (
         <Card className="overflow-hidden p-0">
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
+          <TableRowsSkeleton rows={6} />
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <CardContent className="py-16 text-center text-sm text-muted-foreground">No people yet.</CardContent>
+          <EmptyState icon={Users} title="No people yet" description="Invite your team and they will appear here with their role and department." />
         </Card>
       ) : (
         <>

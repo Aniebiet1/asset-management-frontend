@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Box, Wrench, Users2, Wallet, Plus, ScanLine, ArrowLeftRight, AlarmClock, CheckCircle2 } from "lucide-react";
+import { Activity, Box, Wrench, Users2, Wallet, Plus, ScanLine, ArrowLeftRight, AlarmClock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DashboardCard, MiniStat, StatTile, ViewAllLink } from "@/components/common/DashboardCard";
@@ -10,7 +10,8 @@ import { hasPermission } from "@/lib/permissions";
 import { assetStatusVizColor, assetStatusVizOrder, statusColorMap } from "@/lib/status";
 import { formatCompactCurrency, formatCurrency, formatRelativeTime, getInitials } from "@/lib/format";
 import { useAuthStore } from "@/store/auth.store";
-import { BrandedLoader } from "@/components/brand/BrandedLoader";
+import { EmptyState } from "@/components/common/EmptyState";
+import { ActivityListSkeleton, BarsSkeleton, DonutSkeleton } from "@/components/common/Skeletons";
 import { useAssetsQuery } from "@/features/assets/api";
 import { useMaintenanceQuery } from "@/features/maintenance/api";
 import { useActiveAssignmentsQuery } from "@/features/check-in-out/api";
@@ -19,15 +20,6 @@ import { AssetActivityCard } from "./AssetActivityCard";
 
 const UPCOMING_MAINTENANCE_STATUSES = new Set(["scheduled", "in_progress", "waiting_parts"]);
 const ACTIVITY_LIMIT = 6;
-
-function CardSpinner() {
-  const org = useAuthStore((s) => s.org);
-  return (
-    <div className="flex h-full min-h-40 items-center justify-center">
-      <BrandedLoader size="sm" logoUrl={org?.logoUrl} orgName={org?.name} />
-    </div>
-  );
-}
 
 function describeAction(action: string): string {
   return action.replace(/[._]/g, " ").toLowerCase();
@@ -105,18 +97,20 @@ export function DashboardPage() {
 
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatTile label="Total assets" value={statsLoading ? "-" : (stats?.assets.total ?? 0)} icon={Box} href="/assets" />
-        <StatTile label="In use" value={statsLoading ? "-" : (stats?.assets.inUse ?? 0)} icon={ArrowLeftRight} href="/check-in-out" />
+        <StatTile label="Total assets" value={stats?.assets.total ?? 0} loading={statsLoading} icon={Box} href="/assets" />
+        <StatTile label="In use" value={stats?.assets.inUse ?? 0} loading={statsLoading} icon={ArrowLeftRight} href="/check-in-out" />
         <StatTile
           label="Overdue returns"
-          value={overdueCount ?? "-"}
+          value={overdueCount ?? 0}
+          loading={overdueCount == null}
           icon={AlarmClock}
           tone={(overdueCount ?? 0) > 0 ? "critical" : "brand"}
           href="/check-in-out"
         />
         <StatTile
           label="Maintenance due"
-          value={statsLoading ? "-" : (stats?.maintenanceDue ?? 0)}
+          value={stats?.maintenanceDue ?? 0}
+          loading={statsLoading}
           icon={Wrench}
           tone={(stats?.maintenanceDue ?? 0) > 0 ? "warning" : "brand"}
           href="/maintenance"
@@ -131,13 +125,15 @@ export function DashboardPage() {
 
         <DashboardCard title="Asset status" description="Where every asset is right now." className="lg:col-span-4">
           {chartsLoading ? (
-            <CardSpinner />
+            <DonutSkeleton />
           ) : (
             <DonutChart
               segments={statusSegments}
               centerValue={(stats?.assets.total ?? statusSegments.reduce((sum, s) => sum + s.value, 0)).toLocaleString()}
               centerLabel="assets"
               emptyText="No assets yet."
+              // A legend row is a filter: clicking "In Use" opens the asset list already narrowed to it.
+              segmentHref={(key) => `/assets?status=${encodeURIComponent(key)}`}
             />
           )}
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -164,12 +160,16 @@ export function DashboardPage() {
           className="lg:col-span-7"
           action={<ViewAllLink to="/reports" label="Reports" />}
         >
-          {chartsLoading ? <CardSpinner /> : <RankedBars data={categoryBars} emptyText="No assets yet." />}
+          {chartsLoading ? (
+            <BarsSkeleton />
+          ) : (
+            <RankedBars data={categoryBars} emptyText="No assets yet." rowHref={(key) => (key === "none" ? "/assets" : `/assets?categoryId=${encodeURIComponent(key)}`)} />
+          )}
         </DashboardCard>
 
         <DashboardCard title="Recent activity" description="Latest changes across the workspace." className="lg:col-span-5">
           {activityLoading ? (
-            <CardSpinner />
+            <ActivityListSkeleton rows={ACTIVITY_LIMIT} />
           ) : activity && activity.length > 0 ? (
             <ul className="-mx-2 space-y-0.5">
               {activity.slice(0, ACTIVITY_LIMIT).map((entry) => (
@@ -189,7 +189,7 @@ export function DashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className="py-10 text-center text-sm text-muted-foreground">No activity yet.</p>
+            <EmptyState icon={Activity} size="compact" title="No activity yet" description="Changes people make across the workspace show up here." />
           )}
         </DashboardCard>
       </div>

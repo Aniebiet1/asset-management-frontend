@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { ClipboardCheck, ClipboardList, Hourglass, ScanLine, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardTableSkeleton } from "@/components/common/Skeletons";
+import { EmptyState } from "@/components/common/EmptyState";
 import { PageHeader } from "@/components/common/PageHeader";
 import { AuditStatusBadge } from "@/components/common/StatusBadge";
 import { IconTile, Meter, StatTile } from "@/components/common/DashboardCard";
@@ -27,7 +28,6 @@ export function AuditsListPage() {
   const openCount = all.filter((a) => OPEN_STATUSES.has(a.status)).length;
   const awaitingCount = all.filter((a) => a.status === "submitted").length;
   const verifiedCount = all.filter((a) => a.status === "verified").length;
-  const tileValue = (n: number) => (isLoading ? "-" : n);
 
   return (
     <div>
@@ -38,24 +38,23 @@ export function AuditsListPage() {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-5 sm:grid-cols-3 sm:gap-4">
-        <StatTile label="Open audits" value={tileValue(openCount)} icon={ScanLine} />
+        <StatTile label="Open audits" value={openCount} loading={isLoading} icon={ScanLine} />
         <StatTile
           label="Awaiting verification"
-          value={tileValue(awaitingCount)}
+          value={awaitingCount}
+          loading={isLoading}
           icon={Hourglass}
           tone={awaitingCount > 0 ? "warning" : "brand"}
         />
         <div className="col-span-2 sm:col-span-1">
-          <StatTile label="Verified" value={tileValue(verifiedCount)} icon={ShieldCheck} />
+          <StatTile label="Verified" value={verifiedCount} loading={isLoading} icon={ShieldCheck} />
         </div>
       </div>
 
       {isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
+        <Card className="gap-0 px-4 py-1 ring-foreground/[0.06] sm:px-5">
+          <CardTableSkeleton rows={4} />
+        </Card>
       ) : all.length > 0 ? (
         <Card className="gap-0 p-0 ring-foreground/[0.06]">
           <div className="divide-y divide-border">
@@ -115,13 +114,12 @@ export function AuditsListPage() {
           </div>
         </Card>
       ) : (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-center">
-          <ClipboardList className="size-8 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">No audits yet</p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {canAssign ? "Create your first audit to start a physical asset count." : "No inventory audits have been created yet."}
-          </p>
-        </div>
+        <EmptyState
+          icon={ClipboardList}
+          framed
+          title="No audits yet"
+          description={canAssign ? "Create your first audit to start a physical asset count." : "No inventory audits have been created yet."}
+        />
       )}
     </div>
   );

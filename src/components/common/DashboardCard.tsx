@@ -4,6 +4,8 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "cn";
 import { Card } from "@/components/ui/card";
+import { CountUp } from "@/components/common/CountUp";
+import { StatValueSkeleton } from "@/components/common/Skeletons";
 
 interface DashboardCardProps {
   title: string;
@@ -61,22 +63,27 @@ export function IconTile({ icon: Icon, tone = "brand", className }: { icon: Luci
 
 interface StatTileProps {
   label: string;
+  /** A number counts up the first time it lands; anything else prints as given. */
   value: ReactNode;
   icon: LucideIcon;
   tone?: Tone;
   href?: string;
   hint?: string;
+  /** Shows a number-shaped shimmer in place of the value, so the tile keeps its height. */
+  loading?: boolean;
 }
 
 /** KPI tile. Linked tiles lift slightly on hover and reveal an arrow, so it's clear they drill in. */
-export function StatTile({ label, value, icon, tone = "brand", href, hint }: StatTileProps) {
+export function StatTile({ label, value, icon, tone = "brand", href, hint, loading = false }: StatTileProps) {
   const body = (
     <Card className="h-full gap-0 p-4 ring-foreground/[0.06] transition-transform duration-200 group-hover:-translate-y-0.5 sm:p-5">
       <div className="flex items-start justify-between">
         <IconTile icon={icon} tone={tone} />
         {href && <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />}
       </div>
-      <p className="mt-4 text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-[28px] sm:leading-9">{value}</p>
+      <div className="mt-4 text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-[28px] sm:leading-9">
+        {loading ? <StatValueSkeleton className="h-8 w-14 sm:h-9" /> : typeof value === "number" ? <CountUp value={value} /> : value}
+      </div>
       <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">{label}</p>
       {hint && <p className="mt-1 truncate text-[11px] text-muted-foreground/80">{hint}</p>}
     </Card>

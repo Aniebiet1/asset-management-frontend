@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, ChevronLeft, ChevronRight, Box, Download, Loader2, Lock, Printer, Settings2 } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, Download, Loader2, Lock, Printer, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,11 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/common/EmptyState";
+import { CardRowsSkeleton, TableRowsSkeleton } from "@/components/common/Skeletons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { AssetImage } from "@/components/common/AssetImage";
 import { LabelPreview } from "@/features/labels/components/LabelPreview";
 import { useLabelSheetLayoutQuery } from "@/features/labels/api";
 import { generateLabelRollPdf, generateLabelSheetPdf, type LabelOutput } from "@/features/labels/lib/labelPdf";
@@ -278,11 +280,12 @@ export function LabelsPage() {
           </div>
 
           {assets.isLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
+            <>
+              <Card className="hidden overflow-hidden p-0 lg:block">
+                <TableRowsSkeleton rows={6} />
+              </Card>
+              <CardRowsSkeleton className="lg:hidden" />
+            </>
           ) : (
             <>
               {rows.length > 0 && (
@@ -318,11 +321,7 @@ export function LabelsPage() {
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-                              {asset.imageUrl ? (
-                                <img src={asset.imageUrl} alt={asset.name} className="size-full object-cover" />
-                              ) : (
-                                <Box className="size-4 text-muted-foreground" />
-                              )}
+                              <AssetImage src={asset.imageUrl} alt={asset.name} iconClassName="size-4" />
                             </div>
                             <div className="min-w-0">
                               <p className="font-medium text-foreground">{asset.name}</p>
@@ -339,7 +338,7 @@ export function LabelsPage() {
                   </TableBody>
                 </Table>
                 {rows.length === 0 && (
-                  <div className="py-16 text-center text-sm text-muted-foreground">No assets match your filters.</div>
+                  <EmptyState icon={Search} title="No assets match these filters" description="Try a broader search or another location." />
                 )}
               </Card>
 
@@ -362,11 +361,7 @@ export function LabelsPage() {
                           />
                         </div>
                         <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-                          {asset.imageUrl ? (
-                            <img src={asset.imageUrl} alt={asset.name} className="size-full object-cover" />
-                          ) : (
-                            <Box className="size-4 text-muted-foreground" />
-                          )}
+                          <AssetImage src={asset.imageUrl} alt={asset.name} iconClassName="size-4" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium text-foreground">{asset.name}</p>
@@ -381,7 +376,9 @@ export function LabelsPage() {
                   );
                 })}
                 {rows.length === 0 && (
-                  <div className="py-16 text-center text-sm text-muted-foreground">No assets match your filters.</div>
+                  <Card>
+                    <EmptyState icon={Search} title="No assets match these filters" description="Try a broader search or another location." />
+                  </Card>
                 )}
               </div>
             </>

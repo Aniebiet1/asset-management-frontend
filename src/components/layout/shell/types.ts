@@ -6,6 +6,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Match the route exactly (dashboard roots), not as a prefix. */
   end?: boolean;
+  /** The dock's one raised button (the phone's primary action), drawn in the brand color. */
+  prominent?: boolean;
 }
 
 export interface NavSection {

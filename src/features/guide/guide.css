@@ -14,6 +14,9 @@
 .guide-prose strong { font-weight: 600; color: var(--foreground); }
 .guide-prose a { color: var(--guide-accent); text-decoration: underline; text-underline-offset: 2px; }
 .guide-prose p { margin: 0 0 0.875rem; }
+/* Long lines are hard to track back from; cap running text at a comfortable measure. */
+.guide-prose p,
+.guide-prose li { max-width: 72ch; }
 .guide-prose .lead { font-size: 1rem; color: var(--foreground); }
 .guide-prose .small { font-size: 0.8125rem; }
 .guide-prose .muted { color: var(--muted-foreground); }

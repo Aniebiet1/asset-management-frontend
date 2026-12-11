@@ -13,11 +13,20 @@ export function useNotificationsQuery() {
   });
 }
 
+/** The unread dot clears the moment it's clicked (optimistically), and comes back if the server refuses. */
 export function useMarkNotificationReadMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
       apiFetch<{ data: AppNotification }>(`/notifications/${id}/read`, { method: "PUT" }).then((r) => r.data),
+    onMutate: (id) => {
+      const previous = queryClient.getQueryData<AppNotification[]>(notificationsKey);
+      queryClient.setQueryData<AppNotification[]>(notificationsKey, (prev) => prev?.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+      return { previous };
+    },
+    onError: (_err, _id, context) => {
+      if (context?.previous) queryClient.setQueryData(notificationsKey, context.previous);
+    },
     onSuccess: (updated) => {
       queryClient.setQueryData<AppNotification[]>(notificationsKey, (prev) =>
         prev?.map((n) => (n.id === updated.id ? updated : n))
@@ -31,10 +40,14 @@ export function useMarkAllNotificationsReadMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiFetch<void>("/notifications/read-all", { method: "PUT" }),
-    onSuccess: () => {
-      queryClient.setQueryData<AppNotification[]>(notificationsKey, (prev) =>
-        prev?.map((n) => ({ ...n, isRead: true }))
-      );
+    onMutate: () => {
+      const previous = queryClient.getQueryData<AppNotification[]>(notificationsKey);
+      queryClient.setQueryData<AppNotification[]>(notificationsKey, (prev) => prev?.map((n) => ({ ...n, isRead: true })));
+      return { previous };
     },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(notificationsKey, context.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: notificationsKey }),
   });
 }

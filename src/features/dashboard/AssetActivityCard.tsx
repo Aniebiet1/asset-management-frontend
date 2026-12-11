@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { DashboardCard, Meter, SegmentedControl, ViewAllLink } from "@/components/common/DashboardCard";
 import { MaintenanceStatusBadge } from "@/components/common/StatusBadge";
-import { BrandedLoader } from "@/components/brand/BrandedLoader";
+import { EmptyState } from "@/components/common/EmptyState";
+import { CardTableSkeleton } from "@/components/common/Skeletons";
+import { PackageOpen } from "lucide-react";
 import { formatDate, getInitials } from "@/lib/format";
 import { useAssetsByIdsQuery, useActiveAssignmentsQuery, usePeopleQuery } from "@/features/check-in-out/api";
 import { loanStatus } from "@/features/check-in-out/loanStatus";
@@ -71,11 +73,9 @@ export function AssetActivityCard({ knownAssets, upcomingMaintenance, maintenanc
       </div>
 
       {isLoading ? (
-        <div className="flex min-h-40 items-center justify-center">
-          <BrandedLoader size="sm" />
-        </div>
+        <CardTableSkeleton rows={ROW_LIMIT} />
       ) : isEmpty ? (
-        <p className="flex min-h-40 items-center justify-center text-sm text-muted-foreground">{emptyText}</p>
+        <EmptyState icon={PackageOpen} size="compact" title={emptyText} className="min-h-40" />
       ) : tab === "maintenance" ? (
         <>
           <table className="hidden w-full text-left text-[13px] md:table">

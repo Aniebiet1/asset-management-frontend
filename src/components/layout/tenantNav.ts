@@ -1,4 +1,4 @@
-import { LayoutDashboard, Box, ArrowLeftRight, Wrench, ClipboardCheck, Users, Building2, BarChart3, Tags, Settings } from "lucide-react";
+import { LayoutDashboard, Box, ArrowLeftRight, Wrench, ClipboardCheck, Users, Building2, BarChart3, Tags, Settings, ScanLine } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 import type { PermissionSet, UserRole } from "@/types";
 import type { NavItem, NavSection } from "./shell/types";
@@ -34,10 +34,11 @@ const SECTIONS: { label?: string; items: GatedItem[] }[] = [
 
 export const SETTINGS_ITEM: NavItem = { name: "Settings", href: "/settings", icon: Settings };
 
+/** The raised Scan button in the middle opens the check-out page with the camera already on. */
 export const DOCK_ITEMS: NavItem[] = [
   { name: "Home", href: "/", icon: LayoutDashboard, end: true },
   { name: "Assets", href: "/assets", icon: Box },
-  { name: "Check-Out", href: "/check-in-out", icon: ArrowLeftRight },
+  { name: "Scan", href: "/check-in-out?scan=1", icon: ScanLine, prominent: true },
   { name: "Audits", href: "/audits", icon: ClipboardCheck },
 ];
 

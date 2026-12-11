@@ -36,8 +36,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { EmptyState } from "@/components/common/EmptyState";
+import { TableRowsSkeleton } from "@/components/common/Skeletons";
+import { SearchX } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/common/PageHeader";
 import { IconTile, StatTile } from "@/components/common/DashboardCard";
@@ -782,11 +784,9 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
       )}
 
       {report.isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
+        <Card className="overflow-hidden p-0">
+          <TableRowsSkeleton rows={8} />
+        </Card>
       ) : (
         <>
           <Card className="overflow-hidden p-0">
@@ -820,7 +820,7 @@ function ReportsPageContent({ org, canViewValuation }: { org: Organization; canV
               </Table>
             </div>
             {displayRows.length === 0 && (
-              <div className="py-16 text-center text-sm text-muted-foreground">No assets match your filters.</div>
+              <EmptyState icon={SearchX} title="No assets match these filters" description="Widen the date range or clear a filter to see more." />
             )}
           </Card>
 

@@ -10,7 +10,8 @@ interface BottomDockProps {
 }
 
 /** Phone-only floating bottom navigation, a slab of the brand frame (same .shell-nav tokens as the
- * sidebar). */
+ * sidebar). A `prominent` item renders as a raised brand-colored button: on a phone the one thing
+ * most people are here to do is scan a label. */
 export function BottomDock({ items, more }: BottomDockProps) {
   const itemClass = "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10.5px] font-medium transition-colors";
 
@@ -23,6 +24,16 @@ export function BottomDock({ items, more }: BottomDockProps) {
     >
       {items.map((item) => {
         const Icon = item.icon;
+        if (item.prominent) {
+          return (
+            <NavLink key={item.href} to={item.href} className="flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium" aria-label={item.name}>
+              <span className="flex size-10 -translate-y-3 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-nav transition-transform active:scale-95">
+                <Icon className="size-5" />
+              </span>
+              <span className="-mt-3 max-w-full truncate px-1 text-nav-muted">{item.name}</span>
+            </NavLink>
+          );
+        }
         return (
           <NavLink
             key={item.href}
