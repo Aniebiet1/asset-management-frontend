@@ -13,11 +13,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LabelPreview } from "@/features/labels/components/LabelPreview";
+import { LabelSizePicker } from "@/features/labels/components/LabelSizePicker";
 import { useLabelSheetLayoutQuery } from "@/features/labels/api";
 import { generateLabelRollPdf, generateLabelSheetPdf, type LabelOutput } from "@/features/labels/lib/labelPdf";
 import { useAssetsQuery } from "@/features/assets/api";
 import { useCategoriesQuery, useLocationsQuery } from "@/features/catalog/api";
 import { hasPermission } from "@/lib/permissions";
+import { resolveLabelSize } from "@/lib/labelSizes";
 import { useResolvedLogoSrc } from "@/lib/useResolvedLogoSrc";
 import { useAuthStore } from "@/store/auth.store";
 import { useLabelPrinterStore, type LabelPrinterKind } from "@/store/labelPrinter.store";
@@ -56,6 +58,8 @@ export function LabelsPage() {
   const [isGenerating, setIsGenerating] = useState<LabelOutput | null>(null);
   const labelPrinter = useLabelPrinterStore((s) => s.labelPrinter);
   const setLabelPrinter = useLabelPrinterStore((s) => s.setLabelPrinter);
+  const labelSize = useLabelPrinterStore((s) => s.labelSize);
+  const setLabelSize = useLabelPrinterStore((s) => s.setLabelSize);
 
   const categories = useCategoriesQuery();
   const locations = useLocationsQuery();
@@ -116,18 +120,23 @@ export function LabelsPage() {
   };
 
   const selectedList = Array.from(selected.values());
+  // A roll printer prints at the chosen label size; the A4/Letter grid always uses Settings.
+  const rollSize = sheetLayout.data ? resolveLabelSize(labelSize, sheetLayout.data) : null;
 
   const handleOutput = async (output: LabelOutput) => {
     if (!org.labelFormat || selectedList.length === 0 || !sheetLayout.data) return;
+    if (labelPrinter === "roll" && !rollSize) return;
     setIsGenerating(output);
     const generate = labelPrinter === "roll" ? generateLabelRollPdf : generateLabelSheetPdf;
+    const layout =
+      labelPrinter === "roll" && rollSize ? { ...sheetLayout.data, labelWidthMm: rollSize.widthMm, labelHeightMm: rollSize.heightMm } : sheetLayout.data;
     try {
       await generate({
         assets: selectedList,
         format: org.labelFormat,
         orgName: org.name,
         logoSrc,
-        layout: sheetLayout.data,
+        layout,
         filename: `asset-labels-${new Date().toISOString().slice(0, 10)}.pdf`,
         output,
       });
@@ -139,7 +148,8 @@ export function LabelsPage() {
     }
   };
 
-  const outputDisabled = selectedList.length === 0 || !org.labelFormat || !sheetLayout.data || isGenerating !== null;
+  const outputDisabled =
+    selectedList.length === 0 || !org.labelFormat || !sheetLayout.data || isGenerating !== null || (labelPrinter === "roll" && !rollSize);
 
   return (
     <div>
@@ -169,18 +179,28 @@ export function LabelsPage() {
         }
       />
 
+      {org.labelFormat && sheetLayout.data && labelPrinter === "roll" && (
+        <div className="mb-3 rounded-lg border border-border bg-card px-3 py-3">
+          <LabelSizePicker
+            choice={labelSize}
+            onChange={setLabelSize}
+            orgSize={{ widthMm: sheetLayout.data.labelWidthMm, heightMm: sheetLayout.data.labelHeightMm }}
+          />
+        </div>
+      )}
+
       {org.labelFormat && sheetLayout.data && (
         <p className="mb-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           {labelPrinter === "roll" ? (
-            <>
-              Each label prints as its own {sheetLayout.data.labelWidthMm} x {sheetLayout.data.labelHeightMm} mm page. In the print dialog,
-              choose your label printer (for example Zebra ZD421 or Dymo LabelWriter 450), set the paper size to match your labels, and
-              print at actual size (100%), not "Fit to page". Change the label size in{" "}
-              <Link to="/settings?tab=labels" className="text-brand-link underline-offset-4 hover:underline">
-                Settings
-              </Link>
-              .
-            </>
+            rollSize ? (
+              <>
+                Each label prints as its own {rollSize.widthMm} x {rollSize.heightMm} mm page. In the print dialog, choose your label printer
+                (for example Zebra ZD421 or Dymo LabelWriter 450), set the paper size to {rollSize.widthMm} x {rollSize.heightMm} mm if it
+                doesn't pick it up, and print at actual size (100%), not "Fit to page". This size is remembered on this computer.
+              </>
+            ) : (
+              <>Enter a label width and height between the limits shown to print.</>
+            )
           ) : (
             <>
               Labels print in a grid on {sheetLayout.data.pageSize === "a4" ? "A4" : "Letter"} sheets. In the print dialog, choose your printer
