@@ -16,6 +16,8 @@ import { useAssetQuery, useAssetHistoryQuery, useAssetMaintenanceQuery } from "@
 import { LabelPreview } from "@/features/labels/components/LabelPreview";
 import { useLabelSheetLayoutQuery } from "@/features/labels/api";
 import { generateLabelRollPdf } from "@/features/labels/lib/labelPdf";
+import { resolveLabelSize } from "@/lib/labelSizes";
+import { useLabelPrinterStore } from "@/store/labelPrinter.store";
 import { useAuthStore } from "@/store/auth.store";
 import { CorrectTagDialog } from "@/features/assets/components/CorrectTagDialog";
 import { AssetGallery } from "@/features/assets/components/AssetGallery";
@@ -38,6 +40,7 @@ export function AssetDetailPage() {
   const canPrintLabels = hasPermission(currentUser?.role, "canPrintLabels");
   const logoSrc = useResolvedLogoSrc(org?.logoUrl ?? null, accessToken);
   const sheetLayout = useLabelSheetLayoutQuery({ enabled: canPrintLabels });
+  const labelSize = useLabelPrinterStore((s) => s.labelSize);
   const [isPrinting, setIsPrinting] = useState(false);
   const [correctTagOpen, setCorrectTagOpen] = useState(false);
   const valueOf = useAssetValue();
@@ -66,6 +69,8 @@ export function AssetDetailPage() {
 
   const handlePrintLabel = async () => {
     if (!org?.labelFormat || !sheetLayout.data) return;
+    // The label size chosen for this computer's label printer on the Labels page, else Settings.
+    const size = resolveLabelSize(labelSize, sheetLayout.data) ?? { widthMm: sheetLayout.data.labelWidthMm, heightMm: sheetLayout.data.labelHeightMm };
     setIsPrinting(true);
     try {
       // One label-sized page, sent to the system print dialog so any installed printer (a Zebra
@@ -75,7 +80,7 @@ export function AssetDetailPage() {
         format: org.labelFormat,
         orgName: org.name,
         logoSrc,
-        layout: sheetLayout.data,
+        layout: { ...sheetLayout.data, labelWidthMm: size.widthMm, labelHeightMm: size.heightMm },
         filename: `label-${asset.assetTag}.pdf`,
         output: "print",
       });
